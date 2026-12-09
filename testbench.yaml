@@ -1,0 +1,35 @@
+laravel: '@testbench'
+
+env:
+  - APP_URL="http://127.0.0.1:8000"
+  - DB_CONNECTION="pgsql"
+  - DB_HOST="127.0.0.1"
+  - DB_PORT="5432"
+  - DB_DATABASE="chatbot"
+  - DB_USERNAME="postgres"
+  - DB_PASSWORD="secret"
+
+providers:
+  - Elsan\ConfluenceRag\ConfluenceRagServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
+
+migrations:
+  - database/migrations
+
+workbench:
+  start: '/'
+  install: true
+  health: false
+  discovers:
+    web: true
+    api: true
+    commands: true
+    components: false
+    factories: true
+    views: false
+  build:
+    - asset-publish
+    - db-wipe
+    - migrate-fresh
+  assets:
+    - laravel-assets
