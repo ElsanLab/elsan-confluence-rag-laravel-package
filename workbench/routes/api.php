@@ -7,6 +7,6 @@ use Illuminate\Http\Request;
 config(["cors.paths" => ["*"]]);
 
 Route::post("/ask", function (Request $request) {
-    $response = app(\Elsan\ConfluenceRag\Services\RagService::class)->ask(config('workbench.confluence_space_key'), $request->question);
+    $response = app(\Elsan\ConfluenceRag\Services\RagService::class)->ask(config('workbench.confluence_space_key'), $request->question, $request->history);
     return response()->json($response, 200);
 });
