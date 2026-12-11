@@ -3,6 +3,8 @@
 namespace Elsan\ConfluenceRag\Services;
 
 use Elsan\ConfluenceRag\Models\ConfluenceChunk;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -39,6 +41,16 @@ class ConfluenceService
 
         do {
             $response = Http::withBasicAuth($this->email, $this->apiToken)
+                ->retry(3, 500, function ($exception) {
+                    // Retry only on transient errors (network, rate limit, 5xx)
+                    if ($exception instanceof ConnectionException) {
+                        return true;
+                    }
+
+                    $status = $exception instanceof RequestException ? $exception->response->status() : null;
+
+                    return in_array($status, [429, 500, 502, 503, 504], true);
+                }, throw: false)
                 ->get("{$this->baseUrl}/wiki/rest/api/content", [
                     'spaceKey' => $spaceKey,
                     'expand' => 'body.storage,version',
@@ -50,10 +62,8 @@ class ConfluenceService
 
             if ($response->failed()) {
                 Log::error('Confluence API error', ['status' => $response->status(), 'body' => $response->body()]);
-                break;
+                throw new \RuntimeException("Failed to fetch Confluence pages for space {$spaceKey} (HTTP {$response->status()}, start={$start})");
             }
-
-            Log::debug('Auth done');
 
             $data = $response->json();
             $results = $data['results'] ?? [];
