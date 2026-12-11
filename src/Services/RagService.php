@@ -34,7 +34,7 @@ class RagService
 
     /**
      * @param  array<int, array{role: string, content: string}>  $history
-     * @return array{answer: string, sources: array<int, array{title: string, url: string}>}
+     * @return array{answer: string, sources: array<int, array{title: string, url: string}>, usage: array{promptTokens: int, completionTokens: int, totalTokens: int}}
      */
     public function ask(string $spaceKey, string $question, array $history = []): array
     {
@@ -47,11 +47,12 @@ class RagService
             return [
                 'answer' => "Je n'ai pas trouvé d'information pertinente dans la documentation pour répondre à cette question.",
                 'sources' => [],
+                'usage' => ['promptTokens' => 0, 'completionTokens' => 0, 'totalTokens' => 0],
             ];
         }
 
         $context = $this->buildContext($chunks);
-        ['answer' => $answer, 'usedSourceIndices' => $usedIndices] = $this->generateAnswer($question, $context, $history);
+        ['answer' => $answer, 'usedSourceIndices' => $usedIndices, 'usage' => $usage] = $this->generateAnswer($question, $context, $history);
 
         $sources = collect($chunks)
             ->only($usedIndices)
@@ -60,7 +61,7 @@ class RagService
             ->values()
             ->toArray();
 
-        return compact('answer', 'sources');
+        return compact('answer', 'sources', 'usage');
     }
 
     /**
@@ -189,7 +190,7 @@ class RagService
 
     /**
      * @param  array<int, array{role: string, content: string}>  $history
-     * @return array{answer: string, usedSourceIndices: int[]}
+     * @return array{answer: string, usedSourceIndices: int[], usage: array{promptTokens: int, completionTokens: int, totalTokens: int}}
      */
     private function generateAnswer(string $question, string $context, array $history = []): array
     {
@@ -240,6 +241,11 @@ class RagService
                 $parsed['usedSourceIndices'] ?? [],
                 fn ($i) => is_int($i)
             )),
+            'usage' => [
+                'promptTokens' => (int) $response->json('usage.prompt_tokens', 0),
+                'completionTokens' => (int) $response->json('usage.completion_tokens', 0),
+                'totalTokens' => (int) $response->json('usage.total_tokens', 0),
+            ],
         ];
     }
 }

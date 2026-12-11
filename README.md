@@ -129,7 +129,7 @@ $result = app(RagService::class)->ask('DT', 'Ma question', [
     ['role' => 'user', 'content' => '…'],
     ['role' => 'assistant', 'content' => '…'],
 ]);
-// $result['answer'], $result['sources']
+// $result['answer'], $result['sources'], $result['usage']
 ```
 
 ## 6. Développement
@@ -199,7 +199,8 @@ Réponse :
   "answer": "Réponse en markdown…",
   "sources": [
     { "title": "Titre de la page", "url": "https://…/wiki/spaces/DT/pages/123" }
-  ]
+  ],
+  "usage": { "promptTokens": 1234, "completionTokens": 256, "totalTokens": 1490 }
 }
 ```
 
